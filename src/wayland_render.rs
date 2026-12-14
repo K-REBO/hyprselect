@@ -1,5 +1,4 @@
 use anyhow::{Context, Result};
-use hyprland::prelude::{HyprData, HyprDataVec};
 use log::info;
 use std::collections::HashMap;
 use std::os::fd::AsFd;
@@ -412,9 +411,8 @@ impl WaylandRenderer {
         event_queue.roundtrip(&mut state)?;
 
         // Get Hyprland monitor list – authoritative for window coordinate space and focus state.
-        let hypr_monitors = hyprland::data::Monitors::get()
-            .context("Failed to get Hyprland monitors")?
-            .to_vec();
+        let hypr_monitors =
+            crate::wm_hyprland::get_monitors().context("Failed to get Hyprland monitors")?;
 
         // Create one layer surface per output (or a single fallback surface).
         let mut wayland_surfaces: Vec<(
@@ -460,8 +458,8 @@ impl WaylandRenderer {
                 // Use Hyprland's coordinates as the authoritative offset and logical bounds.
                 // These are in the same space as window positions from wm_hyprland.
                 if let Some(m) = hypr_mon {
-                    let logical_w = (m.width as f32 / m.scale).round() as i32;
-                    let logical_h = (m.height as f32 / m.scale).round() as i32;
+                    let logical_w = (m.width as f64 / m.scale).round() as i32;
+                    let logical_h = (m.height as f64 / m.scale).round() as i32;
                     state.surfaces[idx].offset_x = m.x;
                     state.surfaces[idx].offset_y = m.y;
                     state.surfaces[idx].width = logical_w;
